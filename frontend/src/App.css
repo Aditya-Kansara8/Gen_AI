@@ -1,150 +1,261 @@
+/* ========== Base ==========% */
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
 .App {
-  text-align: center;
-  font-family: Arial, sans-serif;
+  min-height: 100%;
+  font-family: Inter, Arial, sans-serif;
+  color: #111;
+  background: #f6f7fb;
 }
 
-/* === Logo animation === */
-.App-logo {
-  height: 40vmin;
-  pointer-events: none;
+/* ========== Top Bar & Tabs ==========% */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 18px;
+  background: #fff;
+  border-bottom: 1px solid #eaeaef;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .App-logo {
-    animation: App-logo-spin infinite 20s linear;
-  }
+.brand { font-weight: 800; letter-spacing: 0.2px; }
+.tabs { display: flex; gap: 8px; }
+.tab {
+  border: none;
+  background: #eef1f7;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #111;
 }
-@keyframes App-logo-spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+.tab.active { background: #111; color: #fff; }
+
+/* ========== Tutor View ==========% */
+.tutor-wrap { max-width: 920px; margin: 24px auto; padding: 0 16px; }
+.tutor-form .row { margin: 12px 0; display: flex; align-items: center; gap: 12px; }
+.tutor-form input[type="text"] {
+  width: 100%;
+  max-width: 720px;
+  padding: 10px 12px;
+  border: 1px solid #d7dbe5;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 16px;
+}
+.tutor-form input[type="range"] { width: 280px; }
+.tutor-form button {
+  padding: 10px 16px;
+  border: none;
+  border-radius: 10px;
+  background: #1a73e8;
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tutor-form button:hover { filter: brightness(0.95); }
+
+.answer {
+  margin-top: 18px;
+  background: #fff;
+  border: 1px solid #eaeaef;
+  border-radius: 14px;
+  padding: 18px 22px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+  text-align: left;
+  line-height: 1.75;
+  font-size: 1rem;
 }
 
-.App-header {
-  background-color: #282c34;
-  min-height: 100vh;
+/* Headings & paragraphs in markdown */
+.answer h1, .answer h2, .answer h3 { color: #111; margin: 14px 0 8px; }
+.answer p { margin: 10px 0; }
+
+/* Tables in markdown */
+.answer table, .q-text table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 0.95rem;
+}
+.answer th, .answer td, .q-text th, .q-text td {
+  border: 1px solid #e5e7eb;
+  padding: 8px 10px;
+  text-align: left;
+}
+.answer th, .q-text th { background: #f3f4f6; }
+
+/* Code spans in markdown */
+.answer code, .q-text code {
+  background: #f4f4f7;
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-family: "Courier New", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92rem;
+}
+
+/* ========== KaTeX Math ==========% */
+.katex { font-size: 1.12rem; color: #111; }
+.katex-display { margin: 12px auto; text-align: center; }
+
+/* ========== Quiz View ==========% */
+.quiz-shell { display: flex; min-height: calc(100vh - 56px); }
+
+/* Left rail */
+.quiz-rail {
+  width: 300px;
+  border-right: 1px solid #eaeaef;
+  padding: 16px;
+  background: #fafbff;
+  position: sticky;
+  top: 56px;
+  align-self: flex-start;
+  height: calc(100vh - 56px);
+  overflow: auto;
+}
+.crumbs {
+  font-size: 12px;
+  color: #6b7280;
+  margin-bottom: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.quiz-card {
+  background: #fff;
+  border: 1px solid #eaeaef;
+  border-radius: 14px;
+  padding: 14px;
+  margin-bottom: 16px;
+}
+.quiz-title { font-weight: 800; }
+.quiz-sub { color: #6b7280; font-size: 12px; margin-top: 4px; }
+
+.setup .group { margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+.setup label { font-size: 12px; color: #374151; }
+.setup select,
+.setup input[type="number"] {
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #fff;
+}
+.setup input[type="range"] { width: 100%; }
+.primary {
+  background: #111; color: #fff; border: none; border-radius: 12px;
+  padding: 10px 14px; cursor: pointer; font-weight: 700;
+}
+.primary:hover { filter: brightness(0.96); }
+.linkish { background: transparent; border: none; color: #1a73e8; cursor: pointer; }
+
+/* Main pane */
+.quiz-pane { flex: 1; padding: 24px; }
+
+.splash {
+  background: #0e1b3a;
+  color: #fff;
+  border-radius: 18px;
+  padding: 32px;
+  min-height: 180px;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  font-size: calc(10px + 2vmin);
-  color: white;
 }
+.splash .big { font-size: 28px; font-weight: 900; }
+.splash .sub { margin-top: 6px; opacity: 0.95; }
+.splash .meta { margin-top: 10px; font-size: 14px; opacity: 0.9; }
 
-.App-link {
-  color: #61dafb;
+.q-card {
+  background: #fff;
+  border: 1px solid #eaeaef;
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.06);
+  margin-bottom: 16px;
 }
+.q-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 12px;
+}
+.q-count { font-weight: 700; }
 
-/* === RAG Tutor Styles === */
+.qa-progress { display: flex; gap: 8px; }
+.qa-progress .dot {
+  width: 10px; height: 10px; border-radius: 999px; background: #e5e7eb;
+}
+.qa-progress .dot.active { background: #111; }
+
+.q-text { font-size: 1.05rem; line-height: 1.75; }
+
+.choices { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
+.choice {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 10px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff;
+}
+.choice.selected { border-color: #111; box-shadow: 0 0 0 3px rgba(17,17,17,0.08); }
+.choice .letter { font-weight: 800; width: 22px; display: inline-block; }
+.choice input { margin-top: 4px; }
+
+.q-actions { margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.q-actions button { padding: 9px 14px; border-radius: 10px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; }
+.q-actions .primary { border: none; }
+.q-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.explain {
+  margin-top: 16px; border-top: 1px dashed #e5e7eb; padding-top: 14px;
+}
+.explain .badge { font-weight: 800; margin-bottom: 8px; }
+.exp-body { background: #fafafa; border: 1px solid #eee; border-radius: 12px; padding: 12px; }
+
+.submit-row { margin-top: 16px; display: flex; justify-content: flex-end; }
+
+.results {
+  background: #fff; border: 1px solid #eaeaef; border-radius: 18px; padding: 16px;
+}
+.results .score { font-weight: 900; margin-bottom: 12px; }
+.result-item {
+  border: 1px solid #eaeaef; border-radius: 12px; padding: 12px; margin-bottom: 10px;
+}
+.result-item.ok { border-color: #10b981; }
+.result-item.bad { border-color: #ef4444; }
+
+/* ========== Inputs & Buttons (global fallback) ==========% */
 input[type="text"] {
   padding: 0.5rem;
   margin: 1rem 0;
   width: 400px;
-  border-radius: 6px;
-  border: 1px solid #ccc;
+  border-radius: 10px;
+  border: 1px solid #d7dbe5;
+  background: #fff;
   font-size: 1rem;
 }
-
-input[type="range"] {
-  width: 300px;
-  margin-left: 10px;
-}
-
+input[type="range"] { width: 300px; margin-left: 10px; }
 button {
-  padding: 0.6rem 1.2rem;
+  padding: 0.6rem 1.1rem;
   font-size: 1rem;
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: 10px;
   border: none;
   background-color: #61dafb;
   color: #fff;
-  font-weight: bold;
-  transition: background-color 0.3s;
+  font-weight: 700;
+  transition: transform 0.03s ease, filter 0.2s;
 }
+button:hover { filter: brightness(0.95); }
+button:active { transform: translateY(1px); }
 
-button:hover {
-  background-color: #21a1f1;
+/* ========== Remove old full-screen centering header ==========% */
+/* Your old .App-header forced center layout; keep it minimal now */
+.App-header { background: transparent; min-height: auto; color: inherit; }
+
+/* ========== Responsive ==========% */
+@media (max-width: 1024px) {
+  .quiz-rail { display: none; }
+  .quiz-pane { padding: 16px; }
 }
-
-.answer {
-  margin-top: 2rem;
-  border-top: 2px solid #ccc;
-  padding-top: 1.5rem;
-  width: 85%;
-  max-width: 800px;
-  margin-left: auto;
-  margin-right: auto;
-  background-color: #ffffff;
-  color: #333;
-  border-radius: 10px;
-  padding: 1.5rem 2rem;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.12);
-  text-align: left;
-  line-height: 1.8;
-  font-size: 1rem;
-}
-
-/* === Markdown & Headings === */
-.answer h1, .answer h2, .answer h3 {
-  color: #1a1a1a;
-  margin-top: 1.2rem;
-  margin-bottom: 0.8rem;
-  font-weight: bold;
-}
-
-.answer p {
-  margin-bottom: 1rem;
-}
-
-/* === Table Styling === */
-.answer table {
-  width: 100%;
-  border-collapse: collapse;
-  margin: 1rem 0;
-  font-size: 0.95rem;
-}
-
-.answer table, .answer th, .answer td {
-  border: 1px solid #ddd;
-}
-
-.answer th, .answer td {
-  padding: 0.6rem 0.8rem;
-  text-align: center;
-}
-
-.answer th {
-  background-color: #f0f0f0;
-  font-weight: bold;
-}
-
-.answer tr:nth-child(even) {
-  background-color: #fafafa;
-}
-
-/* === LaTeX / Math Styling === */
-.katex {
-  font-size: 1.2rem;       /* Make math bigger */
-  color: #222;             /* Dark text */
-  background: #f9f9f9;     /* Light background highlight */
-  padding: 0.2rem 0.4rem;
-  border-radius: 6px;
-  display: inline-block;
-  margin: 0.4rem 0;
-}
-
-.katex-display {
-  margin: 1rem auto;       /* Center block equations */
-  text-align: center;
-}
-
-/* === Code Blocks (if any) === */
-.answer code {
-  background: #f4f4f4;
-  padding: 0.2rem 0.4rem;
-  border-radius: 4px;
-  font-family: "Courier New", monospace;
-  font-size: 0.95rem;
+@media (max-width: 640px) {
+  .tutor-form input[type="text"] { max-width: 100%; }
+  .qa-progress .dot { width: 8px; height: 8px; }
 }

@@ -1,50 +1,119 @@
-# main.py
-from fastapi import FastAPI, Request
-from fastapi.middleware.cors import CORSMiddleware
-from rag_groq_bot import ask_groq
+# backend/main.py
+from typing import List, Dict, Any
+
 import re
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
-app = FastAPI()
+from rag_groq_bot import ask_groq            # RAG tutor answer
+from quiz_gen import generate_quiz_items     # Quiz generator (new module)
 
-# === CORS Middleware (frontend-backend connection) ===
+
+app = FastAPI(title="K-12 RAG Tutor API")
+
+# === CORS (allow your React dev server; tighten in prod) ===
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # allow frontend (React dev server)
+    allow_origins=["*"],          # e.g. ["http://localhost:3000"] in prod
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+# === LaTeX formatter for frontend KaTeX ===
 def format_latex(answer: str) -> str:
     """
-    Convert LaTeX delimiters from Groq (\\[...\\], \\(...\\)) 
-    into $$...$$ (block math) and $...$ (inline math) 
-    so KaTeX in frontend can render correctly.
+    Convert Groq-style LaTeX delimiters into KaTeX-friendly ones:
+      \[...\]  -> $$...$$  (block)
+      \(...\)  -> $...$    (inline)
     """
     if not answer:
         return answer
-
-    # Convert block math: \[ ... \] → $$ ... $$
+    # Block math
     answer = re.sub(r"\\\[([\s\S]*?)\\\]", r"$$\1$$", answer)
-
-    # Convert inline math: \( ... \) → $ ... $
+    # Inline math
     answer = re.sub(r"\\\(([\s\S]*?)\\\)", r"$\1$", answer)
-
     return answer
 
+
+# === Health check ===
+@app.get("/")
+def health():
+    return {"status": "API is running"}
+
+
+# === Payload models ===
+class AskPayload(BaseModel):
+    question: str
+    grade: int
+
+
+class QuizGenPayload(BaseModel):
+    topic: str
+    grade: int
+    num_questions: int = 5
+    difficulty: str = "medium"
+
+
+class QuizAnswer(BaseModel):
+    id: str            # question id
+    selected: str      # "A"/"B"/"C"/"D"
+
+
+class QuizGradePayload(BaseModel):
+    # Original items returned by /quiz/generate (they include 'correct' & 'explanation_md')
+    items: List[Dict[str, Any]]
+    # User selections
+    answers: List[QuizAnswer]
+
+
+# === Tutor endpoint ===
 @app.post("/ask")
-async def ask_question(request: Request):
-    data = await request.json()
-    question = data.get("question", "")
-    grade = data.get("grade", 5)
+async def ask_question(payload: AskPayload):
+    raw_answer = ask_groq(payload.question, payload.grade)
+    return {"answer": format_latex(raw_answer)}
 
-    if not question:
-        return {"answer": "❌ Please provide a question."}
 
-    # Call RAG + Groq without character limit
-    raw_answer = ask_groq(question, grade)
+# === Quiz generation endpoint ===
+@app.post("/quiz/generate")
+async def quiz_generate(payload: QuizGenPayload):
+    data = generate_quiz_items(
+        topic=payload.topic,
+        grade=payload.grade,
+        n=payload.num_questions,
+        difficulty=payload.difficulty,
+    )
+    # Normalize LaTeX so the frontend renders nicely
+    for it in data.get("items", []):
+        it["question_md"] = format_latex(it.get("question_md", ""))
+        it["explanation_md"] = format_latex(it.get("explanation_md", ""))
+    return data
 
-    # Post-process LaTeX formatting
-    formatted_answer = format_latex(raw_answer)
 
-    return {"answer": formatted_answer}
+# === Quiz grading endpoint ===
+@app.post("/quiz/generate")
+async def quiz_generate(payload: QuizGenPayload):
+    try:
+        data = generate_quiz_items(
+            topic=payload.topic,
+            grade=payload.grade,
+            n=payload.num_questions,
+            difficulty=payload.difficulty,
+        )
+        # Normalize LaTeX so the frontend renders nicely
+        for it in data.get("items", []):
+            it["question_md"] = format_latex(it.get("question_md", ""))
+            it["explanation_md"] = format_latex(it.get("explanation_md", ""))
+        return data
+    except Exception as e:
+        # Never 500 to the browser; return a graceful payload
+        return {
+            "items": [],
+            "meta": {
+                "topic": payload.topic,
+                "grade": payload.grade,
+                "difficulty": payload.difficulty,
+            },
+            "error": f"Quiz generation failed: {e}",
+        }
