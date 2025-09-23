@@ -1,0 +1,6 @@
+requests
+chromadb
+sentence-transformers
+groq
+torch
+tqdm
