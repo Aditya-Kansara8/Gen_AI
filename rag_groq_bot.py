@@ -58,9 +58,9 @@ embed_model = SentenceTransformer(EMBED_MODEL_NAME)
 # === Grade-based hint function ===
 def get_grade_hint(grade) -> str:
     try:
-        grade = int(grade)  # Convert grade to integer
+        grade = int(grade)
     except ValueError:
-        grade = 5  # fallback to default
+        grade = 5
 
     if grade <= 2:
         return "Provide a very simple explanation suitable for young children."
@@ -75,8 +75,12 @@ def get_grade_hint(grade) -> str:
 
 # === RAG Query Function ===
 def ask_groq(question: str, grade=5) -> str:
+    """
+    Ask a question to Groq with RAG context from ChromaDB.
+    Returns the complete answer (no token limit) and supports complex formulas.
+    """
     try:
-        # Retrieve top-3 relevant docs from ChromaDB
+        # Retrieve top-3 relevant docs
         query_embed = embed_model.encode(question).tolist()
         results = collection.query(query_embeddings=[query_embed], n_results=3)
 
@@ -85,17 +89,17 @@ def ask_groq(question: str, grade=5) -> str:
         else:
             context = "No additional context available."
 
-        # Add grade-based hint
+        # Grade-based hint
         grade_hint = get_grade_hint(grade)
 
-        # Ask Groq
+        # Request full answer (increase max_tokens)
         response = client.chat.completions.create(
             model=GROQ_MODEL,
             messages=[
                 {"role": "system", "content": f"You are a helpful K-12 tutor. {grade_hint}"},
                 {"role": "user", "content": question + "\n\nContext: " + context}
             ],
-            max_tokens=400
+            max_tokens=3000  # remove limit, allows full response
         )
 
         if hasattr(response, "choices") and len(response.choices) > 0:

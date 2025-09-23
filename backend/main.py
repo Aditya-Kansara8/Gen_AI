@@ -1,32 +1,50 @@
-# backend/main.py
-from fastapi import FastAPI
+# main.py
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from rag_groq_bot import ask_groq  # import your RAG function
+from rag_groq_bot import ask_groq
+import re
 
 app = FastAPI()
 
-# Enable CORS for frontend
+# === CORS Middleware (frontend-backend connection) ===
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # replace with frontend URL in production
+    allow_origins=["*"],  # allow frontend (React dev server)
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-@app.get("/")
-def read_root():
-    return {"status": "API is running"}
+def format_latex(answer: str) -> str:
+    """
+    Convert LaTeX delimiters from Groq (\\[...\\], \\(...\\)) 
+    into $$...$$ (block math) and $...$ (inline math) 
+    so KaTeX in frontend can render correctly.
+    """
+    if not answer:
+        return answer
+
+    # Convert block math: \[ ... \] → $$ ... $$
+    answer = re.sub(r"\\\[([\s\S]*?)\\\]", r"$$\1$$", answer)
+
+    # Convert inline math: \( ... \) → $ ... $
+    answer = re.sub(r"\\\(([\s\S]*?)\\\)", r"$\1$", answer)
+
+    return answer
 
 @app.post("/ask")
-def ask_question(payload: dict):
-    question = payload.get("question")
-    grade = payload.get("grade")
+async def ask_question(request: Request):
+    data = await request.json()
+    question = data.get("question", "")
+    grade = data.get("grade", 5)
+
     if not question:
-        return {"error": "Question is required"}
-    try:
-        grade = int(grade)  # ensure grade is int
-    except:
-        grade = 5
-    answer = ask_groq(question, grade)
-    return {"answer": answer}
+        return {"answer": "❌ Please provide a question."}
+
+    # Call RAG + Groq without character limit
+    raw_answer = ask_groq(question, grade)
+
+    # Post-process LaTeX formatting
+    formatted_answer = format_latex(raw_answer)
+
+    return {"answer": formatted_answer}
