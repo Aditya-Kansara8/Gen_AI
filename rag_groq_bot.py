@@ -1,26 +1,26 @@
 # rag_groq_bot.py
-import os
 import json
 import uuid
+import os
 from tqdm import tqdm
-from dotenv import load_dotenv
 from chromadb import Client
 from chromadb.config import Settings
 from sentence_transformers import SentenceTransformer
 from groq import Groq
+from dotenv import load_dotenv
 
-# === Load environment variables from .env if available ===
+# === Load environment variables ===
 load_dotenv()
+GROQ_API_KEY = os.getenv("GROQ_API_KEY")
+if not GROQ_API_KEY:
+    raise ValueError("❌ Missing GROQ_API_KEY. Set it in your environment variables or .env file.")
 
+# === Configuration ===
 DATASET_PATH = "data/test.jsonl"
 CHROMA_DIR = "./chroma_db"
 COLLECTION_NAME = "k12_content"
 EMBED_MODEL_NAME = "all-MiniLM-L6-v2"
-GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-GROQ_MODEL = "openai/gpt-oss-20b"  # you can switch to another Groq model like "mixtral-8x7b-32768"
-
-if not GROQ_API_KEY:
-    raise ValueError("❌ Missing GROQ_API_KEY. Please set it in a .env file or environment variable.")
+GROQ_MODEL = "openai/gpt-oss-20b"
 
 # === Load dataset ===
 with open(DATASET_PATH, "r", encoding="utf-8") as f:
@@ -31,9 +31,10 @@ print(f"Total QA pairs found: {len(data)}")
 # === Initialize ChromaDB ===
 chroma = Client(Settings())
 
+# Check if collection exists, otherwise create it
 try:
     collection = chroma.get_collection(name=COLLECTION_NAME)
-    print(f"Collection '{COLLECTION_NAME}' loaded from disk!")
+    print(f"Collection '{COLLECTION_NAME}' loaded from ChromaDB!")
 except Exception:
     print(f"Collection '{COLLECTION_NAME}' not found. Creating and populating...")
     collection = chroma.create_collection(name=COLLECTION_NAME)
@@ -54,18 +55,28 @@ except Exception:
 client = Groq(api_key=GROQ_API_KEY)
 embed_model = SentenceTransformer(EMBED_MODEL_NAME)
 
-# === Grade-level hints ===
-def get_hint_text(grade_level: str) -> str:
-    if grade_level in ["1", "2"]:
-        return "Provide very simple hints with easy step-by-step explanation. Use small numbers and simple words."
-    elif grade_level in ["3", "4", "5"]:
-        return "Provide intermediate reasoning with clear steps, suitable for upper elementary students."
+# === Grade-based hint function ===
+def get_grade_hint(grade) -> str:
+    try:
+        grade = int(grade)  # Convert grade to integer
+    except ValueError:
+        grade = 5  # fallback to default
+
+    if grade <= 2:
+        return "Provide a very simple explanation suitable for young children."
+    elif grade <= 5:
+        return "Explain with simple examples and easy-to-understand language."
+    elif grade <= 8:
+        return "Use clear examples and some intermediate-level explanations."
+    elif grade <= 12:
+        return "Provide detailed explanation suitable for high school students."
     else:
-        return "Provide detailed multi-step reasoning suitable for middle school or higher, using equations and formal math reasoning."
+        return "Provide a detailed explanation suitable for advanced learners."
 
 # === RAG Query Function ===
-def ask_groq(question, grade_level="3"):
+def ask_groq(question: str, grade=5) -> str:
     try:
+        # Retrieve top-3 relevant docs from ChromaDB
         query_embed = embed_model.encode(question).tolist()
         results = collection.query(query_embeddings=[query_embed], n_results=3)
 
@@ -74,12 +85,14 @@ def ask_groq(question, grade_level="3"):
         else:
             context = "No additional context available."
 
-        hint_text = get_hint_text(grade_level)
+        # Add grade-based hint
+        grade_hint = get_grade_hint(grade)
 
+        # Ask Groq
         response = client.chat.completions.create(
             model=GROQ_MODEL,
             messages=[
-                {"role": "system", "content": f"You are a helpful K-12 tutor. {hint_text}"},
+                {"role": "system", "content": f"You are a helpful K-12 tutor. {grade_hint}"},
                 {"role": "user", "content": question + "\n\nContext: " + context}
             ],
             max_tokens=400
@@ -92,14 +105,3 @@ def ask_groq(question, grade_level="3"):
 
     except Exception as e:
         return f"Error occurred: {e}"
-
-# === Interactive Bot Loop ===
-print("\n=== K-12 RAG Tutor (with grade-level hints + .env support) ===")
-print("Type 'exit' or 'quit' to stop.\n")
-while True:
-    q = input("Ask a question: ")
-    if q.lower() in ["exit", "quit"]:
-        break
-    grade = input("Enter grade level (1–8): ").strip()
-    answer = ask_groq(q, grade)
-    print("\nAnswer:", answer, "\n")
