@@ -107,11 +107,44 @@ export default function App() {
   };
 
   // ----- Renderers -----
-  const renderMarkdown = (md) => (
-    <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
-      {md || ""}
-    </ReactMarkdown>
-  );
+  const renderMarkdown = (md) => {
+    if (!md) return "";
+    
+    // Pre-process the markdown to ensure math expressions are properly formatted
+    let processedMd = md;
+    
+    // Handle standalone math expressions that might not be wrapped in $ or $$
+    // This is a fallback for expressions that the backend might have missed
+    const mathPatterns = [
+      /\\frac\{[^}]+\}\{[^}]+\}/g,  // fractions
+      /\\sqrt\{[^}]+\}/g,           // square roots
+      /\\[a-zA-Z]+\{[^}]*\}/g,      // other LaTeX commands with braces
+      /\\[a-zA-Z]+/g,               // simple LaTeX commands
+    ];
+    
+    mathPatterns.forEach(pattern => {
+      processedMd = processedMd.replace(pattern, (match) => {
+        // Only wrap if not already wrapped in $ or $$
+        if (!match.startsWith('$') && !match.startsWith('$$')) {
+          return `$${match}$`;
+        }
+        return match;
+      });
+    });
+    
+    return (
+      <ReactMarkdown 
+        remarkPlugins={[remarkMath]} 
+        rehypePlugins={[rehypeKatex]}
+        components={{
+          // Custom component for better math rendering
+          p: ({ children }) => <p className="math-inline">{children}</p>
+        }}
+      >
+        {processedMd}
+      </ReactMarkdown>
+    );
+  };
 
   const ProgressDots = ({ total, active }) => (
     <div className="qa-progress">
@@ -162,7 +195,7 @@ export default function App() {
                 onChange={(e) => setQuestion(e.target.value)}
               />
             </div>
-            <button type="submit">Ask</button>
+            <button type="submit" className="primary">Ask</button>
           </form>
 
           {answer && (
@@ -269,16 +302,22 @@ export default function App() {
                   </div>
 
                   <div className="q-actions">
-                    <button onClick={prev} disabled={idx === 0}>◀ Prev</button>
-                    <button onClick={skip} className="linkish">Skip</button>
-                    <button
-                      onClick={onCheck}
-                      disabled={!selected[current.id]}
+                    <button 
+                      onClick={prev} 
+                      disabled={idx === 0}
                       className="primary"
                     >
-                      Check
+                      &larr; Previous
                     </button>
-                    <button onClick={next} disabled={idx === quiz.items.length - 1}>Next ▶</button>
+                    <button onClick={skip} className="linkish">Skip</button>
+                   
+                    <button 
+                      onClick={next} 
+                      disabled={idx === quiz.items.length - 1}
+                      className="primary"
+                    >
+                      Next &rarr;
+                    </button>
                   </div>
 
                   {checkedSet[current.id] && (

@@ -27,13 +27,48 @@ def format_latex(answer: str) -> str:
     Convert Groq-style LaTeX delimiters into KaTeX-friendly ones:
       \[...\]  -> $$...$$  (block)
       \(...\)  -> $...$    (inline)
+      Standalone math expressions -> $...$ (inline)
     """
     if not answer:
         return answer
+    
     # Block math
     answer = re.sub(r"\\\[([\s\S]*?)\\\]", r"$$\1$$", answer)
     # Inline math
     answer = re.sub(r"\\\(([\s\S]*?)\\\)", r"$\1$", answer)
+    
+    # Handle standalone math expressions (like -\frac{8}{7}, \sqrt{2}, etc.)
+    # Look for patterns that start with \ and contain math symbols
+    math_patterns = [
+        r'\\frac\{[^}]+\}\{[^}]+\}',  # fractions
+        r'\\sqrt\{[^}]+\}',           # square roots
+        r'\\[a-zA-Z]+\{[^}]*\}',      # other LaTeX commands
+        r'\\[a-zA-Z]+',               # simple LaTeX commands
+    ]
+    
+    for pattern in math_patterns:
+        # Find standalone math expressions not already wrapped in $ or $$
+        answer = re.sub(
+            r'(?<!\$)(?<!\$\$)\\frac\{[^}]+\}\{[^}]+\}(?!\$)', 
+            r'$\g<0>$', 
+            answer
+        )
+        answer = re.sub(
+            r'(?<!\$)(?<!\$\$)\\sqrt\{[^}]+\}(?!\$)', 
+            r'$\g<0>$', 
+            answer
+        )
+        answer = re.sub(
+            r'(?<!\$)(?<!\$\$)\\[a-zA-Z]+\{[^}]*\}(?!\$)', 
+            r'$\g<0>$', 
+            answer
+        )
+        answer = re.sub(
+            r'(?<!\$)(?<!\$\$)\\[a-zA-Z]+(?!\$)', 
+            r'$\g<0>$', 
+            answer
+        )
+    
     return answer
 
 
@@ -78,22 +113,6 @@ async def ask_question(payload: AskPayload):
 # === Quiz generation endpoint ===
 @app.post("/quiz/generate")
 async def quiz_generate(payload: QuizGenPayload):
-    data = generate_quiz_items(
-        topic=payload.topic,
-        grade=payload.grade,
-        n=payload.num_questions,
-        difficulty=payload.difficulty,
-    )
-    # Normalize LaTeX so the frontend renders nicely
-    for it in data.get("items", []):
-        it["question_md"] = format_latex(it.get("question_md", ""))
-        it["explanation_md"] = format_latex(it.get("explanation_md", ""))
-    return data
-
-
-# === Quiz grading endpoint ===
-@app.post("/quiz/generate")
-async def quiz_generate(payload: QuizGenPayload):
     try:
         data = generate_quiz_items(
             topic=payload.topic,
@@ -116,4 +135,45 @@ async def quiz_generate(payload: QuizGenPayload):
                 "difficulty": payload.difficulty,
             },
             "error": f"Quiz generation failed: {e}",
+        }
+
+
+# === Quiz grading endpoint ===
+@app.post("/quiz/grade")
+async def quiz_grade(payload: QuizGradePayload):
+    try:
+        # Calculate score
+        correct = 0
+        total = len(payload.answers)
+        results = []
+        
+        for answer in payload.answers:
+            # Find the corresponding item
+            item = next((item for item in payload.items if item["id"] == answer.id), None)
+            if not item:
+                continue
+                
+            is_correct = answer.selected == item["correct"]
+            if is_correct:
+                correct += 1
+                
+            results.append({
+                "id": answer.id,
+                "is_correct": is_correct,
+                "selected": answer.selected,
+                "correct": item["correct"],
+                "explanation_md": item.get("explanation_md", "")
+            })
+        
+        return {
+            "score": correct,
+            "total": total,
+            "results": results
+        }
+    except Exception as e:
+        return {
+            "score": 0,
+            "total": 0,
+            "results": [],
+            "error": f"Quiz grading failed: {e}"
         }

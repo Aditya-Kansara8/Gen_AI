@@ -143,12 +143,44 @@ html, body, #root { height: 100%; margin: 0; }
   background: #fff;
 }
 .setup input[type="range"] { width: 100%; }
-.primary {
-  background: #111; color: #fff; border: none; border-radius: 12px;
-  padding: 10px 14px; cursor: pointer; font-weight: 700;
+
+/* Primary buttons (Start / Next / Previous) */
+button.primary {
+  background: black !important;  /* force solid black */
+  color: white !important;       /* force white text */
+  border: none !important;
+  padding: 10px 20px !important;
+  border-radius: 8px !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  display: inline-block;
 }
-.primary:hover { filter: brightness(0.96); }
-.linkish { background: transparent; border: none; color: #1a73e8; cursor: pointer; }
+
+button.primary:hover:enabled {
+  background: #333 !important;   /* darker gray on hover */
+}
+
+button.primary:disabled {
+  background: #999 !important;   /* medium gray when disabled */
+  color: #fff !important;
+  cursor: not-allowed;
+  opacity: 1 !important;         /* keep visible */
+}
+
+/* Keep Skip button as linkish */
+.linkish { 
+  background: transparent; 
+  border: none; 
+  color: #1a73e8; 
+  cursor: pointer; 
+  text-decoration: none;   /* 👈 remove underline */
+  font-weight: 600;        /* optional: make it look cleaner */
+}
+.linkish:hover {
+  color: #0d5fd7;          /* slightly darker blue on hover */
+}
 
 /* Main pane */
 .quiz-pane { flex: 1; padding: 24px; }
@@ -200,7 +232,7 @@ html, body, #root { height: 100%; margin: 0; }
 
 .q-actions { margin-top: 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .q-actions button { padding: 9px 14px; border-radius: 10px; border: 1px solid #e5e7eb; background: #fff; cursor: pointer; }
-.q-actions .primary { border: none; }
+.q-actions .primary { border: none; background: black; color: white; }
 .q-actions button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .explain {
@@ -247,8 +279,28 @@ button:hover { filter: brightness(0.95); }
 button:active { transform: translateY(1px); }
 
 /* ========== Remove old full-screen centering header ==========% */
-/* Your old .App-header forced center layout; keep it minimal now */
 .App-header { background: transparent; min-height: auto; color: inherit; }
+
+/* ========== Math Expression Styling ==========% */
+.katex {
+  font-size: 1.1em;
+}
+
+.katex-display {
+  margin: 1em 0;
+  text-align: center;
+}
+
+/* Ensure math expressions are properly spaced */
+.math-inline {
+  display: inline;
+  margin: 0 2px;
+}
+
+/* Better styling for fractions and complex expressions */
+.katex .frac-line {
+  border-bottom-width: 0.04em;
+}
 
 /* ========== Responsive ==========% */
 @media (max-width: 1024px) {
